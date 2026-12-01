@@ -5,6 +5,20 @@ using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
+
+    public float apexHeight;
+    public float apexTime;
+
+
+    public float gravity;
+    float initialJumpVelocity;
+
+    public float terminalVelocity;
+
+
+    private bool wasJumpTriggered = false;
+
+
     public enum FacingDirection
     {
         left, right
@@ -29,7 +43,6 @@ public class PlayerController : MonoBehaviour
 
     public LayerMask groundMask;
 
-
     private float acceleration;
     private float deceleration;
 
@@ -44,9 +57,19 @@ public class PlayerController : MonoBehaviour
     private float timeDashing = 0f;
     private bool dashTriggered = false;
 
+    public float coyoteThreshold;
+
+    public float currentCoyoteTime;
+
+    
+
     // Start is called before the first frame update
     void Start()
     {
+        gravity = -2 * apexHeight / (apexTime * apexTime);
+        initialJumpVelocity = 2 * apexHeight / apexTime;
+
+
         acceleration = maxSpeed / accelerationTime;
         deceleration = maxSpeed / decelerationTime;
     }
@@ -67,6 +90,16 @@ public class PlayerController : MonoBehaviour
     void Update()
     {
 
+        if(!IsGrounded())
+        {
+            currentCoyoteTime += Time.deltaTime;
+        }
+
+        else
+        {
+            currentCoyoteTime = 0f;
+        }
+
         playerInput = new Vector2();
         if (Keyboard.current.leftArrowKey.isPressed)
         {
@@ -83,7 +116,11 @@ public class PlayerController : MonoBehaviour
             isDashing = true;
         }
 
-        Debug.Log(isDashing);
+        if (Keyboard.current.upArrowKey.wasPressedThisFrame && currentCoyoteTime < coyoteThreshold)
+        {
+            wasJumpTriggered = true;
+        }
+
 
     }
 
@@ -122,7 +159,26 @@ public class PlayerController : MonoBehaviour
                 timeDashing = 0f;
             }
         }
-            
+
+        //Apply the gravity that we calculate over time
+        currentVelocity.y += gravity * Time.fixedDeltaTime;
+
+        //
+        if (wasJumpTriggered)
+        {
+            currentVelocity.y = initialJumpVelocity;
+            wasJumpTriggered = false;
+        }
+
+        
+
+        if(currentVelocity.y < terminalVelocity)
+        {
+            currentVelocity.y = terminalVelocity;
+        }
+
+
+
         playerRB.linearVelocity = currentVelocity;
     }
 
