@@ -223,9 +223,9 @@ public class PlayerController : MonoBehaviour
     }
     public bool IsGrounded()
     {
-        //THE ORDER OF THE PARAMETERS MATTERS!!!
+        
         bool isGrounded = Physics2D.Raycast(transform.position, Vector2.down, groundCheckDistance, groundMask);
-        //Debug.DrawLine(transform.position, transform.position + Vector3.down * groundCheckDistance, Color.red);
+        
         return isGrounded;
     }
 
