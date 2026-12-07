@@ -65,6 +65,8 @@ public class PlayerController : MonoBehaviour
 
     public float airDashSpeed;
 
+    public SpriteRenderer zeroGZone;
+
     Vector2 storedVelocity;
 
     // Start is called before the first frame update
@@ -85,7 +87,7 @@ public class PlayerController : MonoBehaviour
         
 
         
-        if(!airDashTriggered)
+        if(!airDashTriggered && !zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
         {
             MovementUpdate(playerInput);
         }
@@ -248,23 +250,45 @@ public class PlayerController : MonoBehaviour
     {
         if (playerInput.x != 0)
         {
-            currentVelocity.x += playerInput.x * acceleration * Time.deltaTime;
+            if (zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
+            {
+                Debug.Log("In Circle While moving");
+                gravity = 0f;
+                currentVelocity.x += playerInput.x * acceleration * Time.deltaTime;
+            }
+            else
+            {
+                gravity = -2 * apexHeight / (apexTime * apexTime);
+                currentVelocity.x += playerInput.x * acceleration * Time.deltaTime;
+            }
+            
         }
         else
         {
-            //Player is not pressing keys, so we are decelerating
-            float changeInXVelocity = Mathf.Sign(currentVelocity.x) * deceleration * Time.deltaTime;
 
-            //If the change would make the velocity switch directions, then stop
-            if (Mathf.Abs(changeInXVelocity) > Mathf.Abs(currentVelocity.x))
+            if (zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
             {
-                currentVelocity.x = 0f;
+                Debug.Log("In Circle While NOT moving");
+                gravity = 0f;
             }
-            //Else, decelerate as normal
             else
             {
-                currentVelocity.x -= changeInXVelocity;
+                gravity = -2 * apexHeight / (apexTime * apexTime);
+                //Player is not pressing keys, so we are decelerating
+                float changeInXVelocity = Mathf.Sign(currentVelocity.x) * deceleration * Time.deltaTime;
+
+                //If the change would make the velocity switch directions, then stop
+                if (Mathf.Abs(changeInXVelocity) > Mathf.Abs(currentVelocity.x))
+                {
+                    currentVelocity.x = 0f;
+                }
+                //Else, decelerate as normal
+                else
+                {
+                    currentVelocity.x -= changeInXVelocity;
+                }
             }
+            
         }
 
         if (Mathf.Abs(currentVelocity.x) > maxSpeed)
