@@ -1967,6 +1967,9 @@ MonoBehaviour:
   currentCoyoteTime: 0
   airDashSpeed: 15
   zeroGZone: {fileID: 1373611312}
+  climbSpeed: 75
+  climbSpeedThreshold: 4
+  climbRaycastOffset: 0.4
 --- !u!1 &1598075209
 GameObject:
   m_ObjectHideFlags: 0

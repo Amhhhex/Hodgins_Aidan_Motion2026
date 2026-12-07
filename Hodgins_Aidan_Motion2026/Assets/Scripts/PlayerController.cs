@@ -69,6 +69,12 @@ public class PlayerController : MonoBehaviour
 
     Vector2 storedVelocity;
 
+    public float climbSpeed;
+
+    public float climbSpeedThreshold;
+
+    public float climbRaycastOffset;
+
     // Start is called before the first frame update
     void Start()
     {
@@ -107,6 +113,20 @@ public class PlayerController : MonoBehaviour
         else
         {
             currentCoyoteTime = 0f;
+        }
+
+        if(IsTouchingWall() && (Keyboard.current.aKey.isPressed || Keyboard.current.dKey.isPressed))
+        {
+            Vector2 currentVelocity = playerRB.linearVelocity;
+
+            currentVelocity.y += climbSpeed * Time.deltaTime;
+
+            if(currentVelocity.y > climbSpeedThreshold)
+            {
+                currentVelocity.y = climbSpeedThreshold;
+            }
+
+            playerRB.linearVelocity = currentVelocity;
         }
 
         playerInput = new Vector2();
@@ -313,6 +333,30 @@ public class PlayerController : MonoBehaviour
         bool isGrounded = Physics2D.Raycast(transform.position, Vector2.down, groundCheckDistance, groundMask);
         
         return isGrounded;
+    }
+
+    public bool IsTouchingWall()
+    {
+        Vector2 currentPosition = transform.position;
+
+        bool topRightWall = Physics2D.Raycast(new Vector2(currentPosition.x, currentPosition.y + climbRaycastOffset), Vector2.right, groundCheckDistance, groundMask);
+        bool topLeftWall = Physics2D.Raycast(new Vector2(currentPosition.x, currentPosition.y + climbRaycastOffset), Vector2.left, groundCheckDistance, groundMask);
+
+        bool RightWall = Physics2D.Raycast(new Vector2(currentPosition.x, currentPosition.y), Vector2.right, groundCheckDistance, groundMask);
+        bool LeftWall = Physics2D.Raycast(new Vector2(currentPosition.x, currentPosition.y), Vector2.left, groundCheckDistance, groundMask);
+
+        bool bottomRightWall = Physics2D.Raycast(new Vector2(currentPosition.x, currentPosition.y - climbRaycastOffset), Vector2.right, groundCheckDistance, groundMask);
+        bool bottomLeftWall = Physics2D.Raycast(new Vector2(currentPosition.x, currentPosition.y - climbRaycastOffset), Vector2.left, groundCheckDistance, groundMask);
+
+        if(topRightWall || topLeftWall || bottomRightWall || bottomLeftWall || RightWall || LeftWall)
+        {
+            Debug.Log("Yep");
+            return true;
+        }
+        else
+        {
+            return false;
+        }
     }
 
     public FacingDirection GetFacingDirection()
