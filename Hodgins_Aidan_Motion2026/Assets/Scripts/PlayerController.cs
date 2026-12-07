@@ -61,7 +61,11 @@ public class PlayerController : MonoBehaviour
 
     public float currentCoyoteTime;
 
-    
+    bool airDashTriggered = false;
+
+    public float airDashSpeed;
+
+    Vector2 storedVelocity;
 
     // Start is called before the first frame update
     void Start()
@@ -81,8 +85,11 @@ public class PlayerController : MonoBehaviour
         
 
         
-
-        MovementUpdate(playerInput);
+        if(!airDashTriggered)
+        {
+            MovementUpdate(playerInput);
+        }
+        
     }
 
 
@@ -101,11 +108,11 @@ public class PlayerController : MonoBehaviour
         }
 
         playerInput = new Vector2();
-        if (Keyboard.current.leftArrowKey.isPressed)
+        if (Keyboard.current.aKey.isPressed)
         {
             playerInput.x -= 1f;
         }
-        if (Keyboard.current.rightArrowKey.isPressed)
+        if (Keyboard.current.dKey.isPressed)
         {
             playerInput.x += 1f;
         }
@@ -116,11 +123,66 @@ public class PlayerController : MonoBehaviour
             isDashing = true;
         }
 
-        if (Keyboard.current.upArrowKey.wasPressedThisFrame && currentCoyoteTime < coyoteThreshold)
+        if (Keyboard.current.wKey.wasPressedThisFrame && currentCoyoteTime < coyoteThreshold)
         {
             wasJumpTriggered = true;
         }
+        
+        if(Keyboard.current.eKey.wasPressedThisFrame)
+        {
+            storedVelocity = playerRB.linearVelocity;
 
+            gravity = 0;
+            Vector2 currentVelocity = playerRB.linearVelocity;
+
+
+            currentVelocity.x = 0f;
+            currentVelocity.y = 0f;
+
+            playerRB.linearVelocity = currentVelocity;
+        }
+        
+
+        if(Keyboard.current.eKey.isPressed)
+        {
+            airDashTriggered = true;
+
+            Vector3 worldMousePosition = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+            worldMousePosition.z = 0f;
+
+            Debug.DrawLine(transform.position, worldMousePosition, Color.red);
+        }
+
+        if(Keyboard.current.eKey.wasReleasedThisFrame)
+        {
+            gravity = -2 * apexHeight / (apexTime * apexTime);
+
+            airDashTriggered = false;
+
+            //playerRB.linearVelocity = storedVelocity;
+
+            playerRB.linearVelocity += MouseVector();
+
+
+
+
+        }
+
+    }
+
+
+    private Vector2 MouseVector()
+    {
+        Vector3 worldMousePosition = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+        worldMousePosition.z = 0f;
+
+        Vector2 vectorToMouse = worldMousePosition - transform.position;
+
+        vectorToMouse = vectorToMouse.normalized;
+
+        vectorToMouse *= airDashSpeed;
+
+        return vectorToMouse;
 
     }
 

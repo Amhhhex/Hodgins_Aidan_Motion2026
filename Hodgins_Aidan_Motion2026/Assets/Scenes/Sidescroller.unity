@@ -1874,6 +1874,7 @@ MonoBehaviour:
   dashDuration: 1
   coyoteThreshold: 0.1
   currentCoyoteTime: 0
+  airDashSpeed: 5
 --- !u!1 &1598075209
 GameObject:
   m_ObjectHideFlags: 0
