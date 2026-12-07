@@ -9,7 +9,6 @@ public class PlayerController : MonoBehaviour
     public float apexHeight;
     public float apexTime;
 
-
     public float gravity;
     float initialJumpVelocity;
 
@@ -152,10 +151,10 @@ public class PlayerController : MonoBehaviour
         
         if(Keyboard.current.eKey.wasPressedThisFrame)
         {
-            storedVelocity = playerRB.linearVelocity;
-
+            
             gravity = 0;
             Vector2 currentVelocity = playerRB.linearVelocity;
+
 
 
             currentVelocity.x = 0f;
@@ -181,12 +180,7 @@ public class PlayerController : MonoBehaviour
 
             airDashTriggered = false;
 
-            //playerRB.linearVelocity = storedVelocity;
-
             playerRB.linearVelocity += MouseVector();
-
-
-
 
         }
 
