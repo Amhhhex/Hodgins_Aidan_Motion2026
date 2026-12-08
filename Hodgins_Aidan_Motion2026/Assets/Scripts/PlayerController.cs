@@ -266,7 +266,6 @@ public class PlayerController : MonoBehaviour
         {
             if (zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
             {
-                Debug.Log("In Circle While moving");
                 gravity = 0f;
                 currentVelocity.x += playerInput.x * acceleration * Time.deltaTime;
             }
@@ -344,7 +343,6 @@ public class PlayerController : MonoBehaviour
 
         if(topRightWall || topLeftWall || bottomRightWall || bottomLeftWall || RightWall || LeftWall)
         {
-            Debug.Log("Yep");
             return true;
         }
         else
