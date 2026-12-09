@@ -1970,6 +1970,7 @@ MonoBehaviour:
   climbSpeed: 75
   climbSpeedThreshold: 4
   climbRaycastOffset: 0.4
+  zoneGravityLevel: -100
 --- !u!1 &1598075209
 GameObject:
   m_ObjectHideFlags: 0
