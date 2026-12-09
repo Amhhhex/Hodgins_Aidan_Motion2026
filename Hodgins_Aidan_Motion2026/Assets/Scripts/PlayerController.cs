@@ -149,7 +149,7 @@ public class PlayerController : MonoBehaviour
             wasJumpTriggered = true;
         }
         
-        if(Keyboard.current.eKey.wasPressedThisFrame)
+        if(Keyboard.current.eKey.wasPressedThisFrame && !zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
         {
             
             gravity = 0;
@@ -164,7 +164,7 @@ public class PlayerController : MonoBehaviour
         }
         
 
-        if(Keyboard.current.eKey.isPressed)
+        if(Keyboard.current.eKey.isPressed && !zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
         {
             airDashTriggered = true;
 
@@ -174,7 +174,7 @@ public class PlayerController : MonoBehaviour
             Debug.DrawLine(transform.position, worldMousePosition, Color.red);
         }
 
-        if(Keyboard.current.eKey.wasReleasedThisFrame)
+        if(Keyboard.current.eKey.wasReleasedThisFrame && !zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
         {
             gravity = -2 * apexHeight / (apexTime * apexTime);
 
@@ -264,28 +264,14 @@ public class PlayerController : MonoBehaviour
     {
         if (playerInput.x != 0)
         {
-            if (zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
-            {
-                gravity = 0f;
-                currentVelocity.x += playerInput.x * acceleration * Time.deltaTime;
-            }
-            else
-            {
+            
                 gravity = -2 * apexHeight / (apexTime * apexTime);
                 currentVelocity.x += playerInput.x * acceleration * Time.deltaTime;
-            }
+            
             
         }
         else
         {
-
-            if (zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
-            {
-                Debug.Log("In Circle While NOT moving");
-                gravity = 0f;
-            }
-            else
-            {
                 gravity = -2 * apexHeight / (apexTime * apexTime);
                 //Player is not pressing keys, so we are decelerating
                 float changeInXVelocity = Mathf.Sign(currentVelocity.x) * deceleration * Time.deltaTime;
@@ -300,7 +286,7 @@ public class PlayerController : MonoBehaviour
                 {
                     currentVelocity.x -= changeInXVelocity;
                 }
-            }
+            
             
         }
 
