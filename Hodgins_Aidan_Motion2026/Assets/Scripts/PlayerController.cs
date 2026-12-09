@@ -81,12 +81,17 @@ public class PlayerController : MonoBehaviour
     //An offset for the top and bottom raycasts to keep their distances similar
     public float climbRaycastOffset;
 
+    //Custom gravity level while inside the zeroGZone, must be negative
+    public float zoneGravityLevel;
+
     // Start is called before the first frame update
     void Start()
     {
         //Setting gravity and jumpVelocity
         gravity = -2 * apexHeight / (apexTime * apexTime);
         initialJumpVelocity = 2 * apexHeight / apexTime;
+
+        
 
         //setting acceleration and deceleration
         acceleration = maxSpeed / accelerationTime;
@@ -100,7 +105,7 @@ public class PlayerController : MonoBehaviour
         
 
         //Check to see if the player is looking where to dash OR if they are in the zero g zone
-        if(!airDashTriggered && !zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
+        if(!airDashTriggered)
         {
             //If not execute MovementUpdate()
             MovementUpdate(playerInput);
@@ -207,6 +212,8 @@ public class PlayerController : MonoBehaviour
 
     }
 
+    
+
     //Calculates the vector from the player to the mouse, normalizes and multiplys that vector by the airDashSpeed value and returns it
     private Vector2 MouseVector()
     {
@@ -256,6 +263,7 @@ public class PlayerController : MonoBehaviour
 
             }
 
+            
 
             //while dashing, increase this value by time
             timeDashing += Time.deltaTime;
@@ -268,8 +276,19 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        //Apply the gravity that we calculate over time
-        currentVelocity.y += gravity * Time.fixedDeltaTime;
+        //If the player is inside the "zero g" zone, affect its gravity by 
+        if (zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
+        {
+            //Apply the new gravity while inside the zone
+            currentVelocity.y += zoneGravityLevel * Time.fixedDeltaTime;
+        }
+        else
+        {
+            //Apply the gravity that we calculate over time
+            currentVelocity.y += gravity * Time.fixedDeltaTime;
+        }
+
+        
 
         //if a jump has been triggered set the Y value of currentVelocity to our initialJumpVelocity in the start function
         if (wasJumpTriggered)
@@ -295,15 +314,19 @@ public class PlayerController : MonoBehaviour
     {
         if (playerInput.x != 0)
         {
+            //If the player isn't within the "zero g" zone, update their movements based on player input
+            if(!zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
+            {
                 //if the player is giving inputs, add them to the currentVelocity.x value by the acceleartion value over time
-                gravity = -2 * apexHeight / (apexTime * apexTime);
                 currentVelocity.x += playerInput.x * acceleration * Time.deltaTime;
+            }
+                
             
             
         }
         else
         {
-                gravity = -2 * apexHeight / (apexTime * apexTime);
+                
                 //Player is not pressing keys, so we are decelerating
                 float changeInXVelocity = Mathf.Sign(currentVelocity.x) * deceleration * Time.deltaTime;
 
