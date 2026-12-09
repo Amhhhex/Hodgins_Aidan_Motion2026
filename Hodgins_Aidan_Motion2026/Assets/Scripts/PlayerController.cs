@@ -5,82 +5,90 @@ using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
-
+    //These 4 variables are used to determine or store the values used in for jumping and gravity
     public float apexHeight;
     public float apexTime;
-
     public float gravity;
     float initialJumpVelocity;
 
+    //Sets the limit for terminal velocity so the character can't fall faster than this
     public float terminalVelocity;
 
-
+    //A bool value to track if a jump has already been executed
     private bool wasJumpTriggered = false;
 
-
+    //An enum to track which direction the player faces, with these flipping the player sprite depending on which direction they are facing
     public enum FacingDirection
     {
         left, right
     }
 
-    public enum MoveState
-    {
-        idle, move, walk, jump
-    }
-    private MoveState currentMoveState = MoveState.idle;
-
+  
+    //A bool to keep track if the player is currently dashing
     private bool isDashing = false;
 
-
+    //A public RigidBody2D variable called playerRB, it is passed the player characters rigidbody in the inspector
     public Rigidbody2D playerRB;
 
+    //Used to determine how fast the player character can move, with these values being modified in the inspector
     public float accelerationTime;
     public float decelerationTime;
     public float maxSpeed;
 
+    //A float value to determine how far out the ray casts should be to check for the ground
     public float groundCheckDistance;
 
+    //Stores the value of the Ground layer mask in the inspector
     public LayerMask groundMask;
 
+    //Store the acceleration and deceleration values, which are passed in the Start() function
     private float acceleration;
     private float deceleration;
 
     //This is storing the last direction that the character has been facing
     private FacingDirection lastFacingDirection = FacingDirection.right;
+
+    //Tracks what inputs the player is doing
     private Vector2 playerInput;
 
+    //Next 4 variables control the dash, including speed, duration how long they are dashing and if a dash has been triggered
     public float dashSpeed;
-
     public float dashDuration;
-
     private float timeDashing = 0f;
     private bool dashTriggered = false;
 
+    //The upperlimit for how long coyote time can exist
     public float coyoteThreshold;
 
+    //Keeps track of coyote time
     public float currentCoyoteTime;
 
+    //tracks to see if an air dash has been triggered
     bool airDashTriggered = false;
 
+    //Determines how fast the player character can air dash
     public float airDashSpeed;
 
+    //The sprite renderer of the "zeroGZone", is passed in the inspector
     public SpriteRenderer zeroGZone;
 
-    Vector2 storedVelocity;
-
+    //How fast the player character can climb a wall
     public float climbSpeed;
 
+    //Limits how fast the player can climb a wall
     public float climbSpeedThreshold;
 
+    //An offset for the top and bottom raycasts to keep their distances similar
     public float climbRaycastOffset;
 
     // Start is called before the first frame update
     void Start()
     {
+        //Setting gravity and jumpVelocity
         gravity = -2 * apexHeight / (apexTime * apexTime);
         initialJumpVelocity = 2 * apexHeight / apexTime;
 
-
+        //setting acceleration and deceleration
         acceleration = maxSpeed / accelerationTime;
         deceleration = maxSpeed / decelerationTime;
     }
@@ -91,9 +99,10 @@ public class PlayerController : MonoBehaviour
         //manage the actual movement of the character.
         
 
-        
+        //Check to see if the player is looking where to dash OR if they are in the zero g zone
         if(!airDashTriggered && !zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
         {
+            //If not execute MovementUpdate()
             MovementUpdate(playerInput);
         }
         
@@ -103,59 +112,69 @@ public class PlayerController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-
+        //If the player isn't on the ground increase currentCoyoteTime by time 
         if(!IsGrounded())
         {
             currentCoyoteTime += Time.deltaTime;
         }
 
+        //else reset it to 0
         else
         {
             currentCoyoteTime = 0f;
         }
 
+        //If the player is touching one of the walls and is pressing either the A or D key's
         if(IsTouchingWall() && (Keyboard.current.aKey.isPressed || Keyboard.current.dKey.isPressed))
         {
+            //Increase the players y velocity
             Vector2 currentVelocity = playerRB.linearVelocity;
-
             currentVelocity.y += climbSpeed * Time.deltaTime;
 
+            //If they are climbing to fast, cap the y value
             if(currentVelocity.y > climbSpeedThreshold)
             {
                 currentVelocity.y = climbSpeedThreshold;
             }
 
+            //set the rigidbody linearVelocity to currentVelocity
             playerRB.linearVelocity = currentVelocity;
         }
 
+        //Stores what inputs are being held
         playerInput = new Vector2();
+        
+        //if a is being pressed, move them to the left
         if (Keyboard.current.aKey.isPressed)
         {
             playerInput.x -= 1f;
         }
+
+        //if they are holding d then move them to the right
         if (Keyboard.current.dKey.isPressed)
         {
             playerInput.x += 1f;
         }
 
+        //if the space key is pressed, set the dash variables to true
         if (Keyboard.current.spaceKey.wasPressedThisFrame)
         {
             dashTriggered = true;
             isDashing = true;
         }
 
+        //if the w key was pressed, and coyote time is less than the threshold, make wasJumpTriggered true
         if (Keyboard.current.wKey.wasPressedThisFrame && currentCoyoteTime < coyoteThreshold)
         {
             wasJumpTriggered = true;
         }
         
+        //If the e key was pressed this frame and they aren't inside the zero g zone
         if(Keyboard.current.eKey.wasPressedThisFrame && !zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
         {
-            
+            //Set gravity to 0, stop the players velocity and set the rigidbodies linear velocity to it
             gravity = 0;
             Vector2 currentVelocity = playerRB.linearVelocity;
-
-
 
             currentVelocity.x = 0f;
             currentVelocity.y = 0f;
@@ -163,7 +182,7 @@ public class PlayerController : MonoBehaviour
             playerRB.linearVelocity = currentVelocity;
         }
         
-
+        //While the e key is being pressed and they aren't in the zero g zone draw a line from the player to the mouse
         if(Keyboard.current.eKey.isPressed && !zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
         {
             airDashTriggered = true;
@@ -174,6 +193,8 @@ public class PlayerController : MonoBehaviour
             Debug.DrawLine(transform.position, worldMousePosition, Color.red);
         }
 
+        //If the e key is released, and they aren't in the zero G zone, reset gravity to its original value
+        //set airDashTriggered to false and add the return value of MouseVector() to the players linearVelocity
         if(Keyboard.current.eKey.wasReleasedThisFrame && !zeroGZone.GetComponent<SpriteRenderer>().bounds.Contains(gameObject.transform.position))
         {
             gravity = -2 * apexHeight / (apexTime * apexTime);
@@ -186,7 +207,7 @@ public class PlayerController : MonoBehaviour
 
     }
 
-
+    //Calculates the vector from the player to the mouse, normalizes and multiplys that vector by the airDashSpeed value and returns it
     private Vector2 MouseVector()
     {
         Vector3 worldMousePosition = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
@@ -202,8 +223,10 @@ public class PlayerController : MonoBehaviour
 
     }
 
+    //Responsible for moving the player character while dashing
     private void MovementUpdate(Vector2 playerInput)
     {
+        //Grab the current linear velocity of the character
         Vector2 currentVelocity = playerRB.linearVelocity;
 
         //If we are not dashing, then apply input related stuff as normal (for horizontal motion)
@@ -215,22 +238,29 @@ public class PlayerController : MonoBehaviour
         {
             if(dashTriggered)
             {
+                //If a dash was triggered and they are facing left, subtract from current velocitys X value
                 if(lastFacingDirection == FacingDirection.left)
                 {
                     currentVelocity.x = -dashSpeed;
                     
                 }
+                //otherwise it equals the dash speed
+
                 else
                 {
                     currentVelocity.x = dashSpeed;
                 }
 
+                //set dash triggered back to false
                 dashTriggered = false;
 
             }
 
+
+            //while dashing, increase this value by time
             timeDashing += Time.deltaTime;
 
+            //once it has passed its duraction, allow for a dash to occur again
             if(timeDashing > dashDuration)
             {
                 isDashing = false;
@@ -241,7 +271,7 @@ public class PlayerController : MonoBehaviour
         //Apply the gravity that we calculate over time
         currentVelocity.y += gravity * Time.fixedDeltaTime;
 
-        //
+        //if a jump has been triggered set the Y value of currentVelocity to our initialJumpVelocity in the start function
         if (wasJumpTriggered)
         {
             currentVelocity.y = initialJumpVelocity;
@@ -249,22 +279,23 @@ public class PlayerController : MonoBehaviour
         }
 
         
-
+        //If the player is falling faster than our terminal velocity, set their speed to our terminal velocity
         if(currentVelocity.y < terminalVelocity)
         {
             currentVelocity.y = terminalVelocity;
         }
 
 
-
+        //update the rigid bodies linear velocity to our new current velocity value
         playerRB.linearVelocity = currentVelocity;
     }
 
+    //Moves the player character based on player input
     private Vector2 WalkUpdate(Vector2 playerInput, Vector2 currentVelocity)
     {
         if (playerInput.x != 0)
         {
-            
+                //if the player is giving inputs, add them to the currentVelocity.x value by the acceleartion value over time
                 gravity = -2 * apexHeight / (apexTime * apexTime);
                 currentVelocity.x += playerInput.x * acceleration * Time.deltaTime;
             
@@ -290,22 +321,25 @@ public class PlayerController : MonoBehaviour
             
         }
 
+        //If the player is moving faster than we want, cap their speed
         if (Mathf.Abs(currentVelocity.x) > maxSpeed)
         {
             currentVelocity.x = maxSpeed * Mathf.Sign(currentVelocity.x);
 
-            //Mathf.Clamp(-maxSpeed, maxSpeed, );
+            
         }
 
+        //return the changed currentVelocity value
         return currentVelocity;
     }
 
    
-
+    //If the player is moving return true, else false
     public bool IsWalking()
     {
         return playerRB.linearVelocity.x != 0;
     }
+    //Checks to see if the player is touching the ground, if so return true, else false
     public bool IsGrounded()
     {
         
@@ -314,6 +348,7 @@ public class PlayerController : MonoBehaviour
         return isGrounded;
     }
 
+    //Checks to see if the player is touching either wall, if any of the ray casts return true, return true, else return false
     public bool IsTouchingWall()
     {
         Vector2 currentPosition = transform.position;
@@ -337,6 +372,8 @@ public class PlayerController : MonoBehaviour
         }
     }
 
+    //Returns an enum depending on which direction they are facing
+    //used in the player visual script to properly update the sprite of the character
     public FacingDirection GetFacingDirection()
     {
         if (playerRB.linearVelocityX > 0)
